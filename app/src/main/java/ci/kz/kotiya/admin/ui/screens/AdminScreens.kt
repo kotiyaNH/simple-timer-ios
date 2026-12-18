@@ -109,10 +109,13 @@ fun LoginScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
+            val fieldBg = if (darkTheme) Color.White.copy(alpha = 0.08f) else Color(0xFF0E1726).copy(alpha = 0.05f)
+
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .liquidGlass(backdrop, darkTheme, shape = RoundedCornerShape(16.dp), blurRadius = 8.dp, lensDepth = 12.dp),
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(fieldBg),
             ) {
                 TextField(
                     value = email,
@@ -128,7 +131,8 @@ fun LoginScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .liquidGlass(backdrop, darkTheme, shape = RoundedCornerShape(16.dp), blurRadius = 8.dp, lensDepth = 12.dp),
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(fieldBg),
             ) {
                 TextField(
                     value = password,

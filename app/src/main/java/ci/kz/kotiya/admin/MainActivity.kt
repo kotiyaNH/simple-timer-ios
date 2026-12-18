@@ -69,7 +69,7 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        runCatching { enableEdgeToEdge() }
         setContent { KotiyaAdminApp() }
     }
 }
@@ -152,7 +152,13 @@ fun KotiyaAdminApp() {
     MaterialTheme(colorScheme = colorScheme) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
             val baseBg = MaterialTheme.colorScheme.background
-            val backdrop = rememberLayerBackdrop {
+            // ambientBackdrop records ONLY the background Canvas so foreground cards can safely refract it.
+            val ambientBackdrop = rememberLayerBackdrop {
+                drawRect(baseBg)
+                drawContent()
+            }
+            // navBackdrop records background + foreground content so the sibling floating nav bar can safely refract both.
+            val navBackdrop = rememberLayerBackdrop {
                 drawRect(baseBg)
                 drawContent()
             }
@@ -163,122 +169,127 @@ fun KotiyaAdminApp() {
                     .fillMaxSize()
                     .background(baseBg),
             ) {
-                KoiAmbientBackdrop(backdrop = backdrop, darkTheme = darkTheme)
-
-                Column(
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .layerBackdrop(backdrop)
-                        .statusBarsPadding()
-                        .padding(end = if (wideScreen && token != null) 104.dp else 0.dp),
+                        .layerBackdrop(navBackdrop),
                 ) {
-                    Text(
-                        text = "kotiya 管理",
-                        fontSize = 30.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(start = 20.dp, top = 16.dp),
-                    )
-                    Text(
-                        text = "kotiya.kz.ci · 液态玻璃版 v${BuildConfig.VERSION_NAME}",
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 20.dp, bottom = 14.dp),
-                    )
+                    KoiAmbientBackdrop(backdrop = ambientBackdrop, darkTheme = darkTheme)
 
-                    Box(
+                    Column(
                         modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
+                            .fillMaxSize()
+                            .statusBarsPadding()
+                            .padding(end = if (wideScreen && token != null) 104.dp else 0.dp),
                     ) {
-                        when {
-                            token == null -> LoginScreen(
-                                initialEmail = email,
-                                busy = busyAuthOrAnnouncement,
-                                backdrop = backdrop,
-                                darkTheme = darkTheme,
-                                onLogin = { inputEmail, inputPassword ->
-                                    scope.launch {
-                                        busyAuthOrAnnouncement = true
-                                        when (val res = client.login(inputEmail, inputPassword)) {
-                                            is ApiResult.Success -> {
-                                                email = inputEmail
-                                                token = res.data
-                                                snackbarMessage = "登录成功"
-                                            }
-                                            ApiResult.Unauthorized -> handleUnauthorized()
-                                            is ApiResult.Error -> snackbarMessage = res.message
-                                        }
-                                        busyAuthOrAnnouncement = false
-                                    }
-                                },
-                            )
+                        Text(
+                            text = "kotiya 管理",
+                            fontSize = 30.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(start = 20.dp, top = 16.dp),
+                        )
+                        Text(
+                            text = "kotiya.kz.ci · 液态玻璃版 v${BuildConfig.VERSION_NAME}",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 20.dp, bottom = 14.dp),
+                        )
 
-                            activeTab == AdminTab.MESSAGES -> MessagesScreen(
-                                messages = messages,
-                                loading = loadingMessages,
-                                backdrop = backdrop,
-                                darkTheme = darkTheme,
-                                onRefresh = { loadMessages() },
-                                onDelete = { msg ->
-                                    scope.launch {
-                                        when (val res = client.deleteMessage(msg.id)) {
-                                            is ApiResult.Success -> {
-                                                messages = messages.filterNot { it.id == msg.id }
-                                                snackbarMessage = "留言已删除"
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                        ) {
+                            when {
+                                token == null -> LoginScreen(
+                                    initialEmail = email,
+                                    busy = busyAuthOrAnnouncement,
+                                    backdrop = ambientBackdrop,
+                                    darkTheme = darkTheme,
+                                    onLogin = { inputEmail, inputPassword ->
+                                        scope.launch {
+                                            busyAuthOrAnnouncement = true
+                                            when (val res = client.login(inputEmail, inputPassword)) {
+                                                is ApiResult.Success -> {
+                                                    email = inputEmail
+                                                    token = res.data
+                                                    snackbarMessage = "登录成功"
+                                                }
+                                                ApiResult.Unauthorized -> handleUnauthorized()
+                                                is ApiResult.Error -> snackbarMessage = res.message
                                             }
-                                            ApiResult.Unauthorized -> handleUnauthorized()
-                                            is ApiResult.Error -> snackbarMessage = res.message
+                                            busyAuthOrAnnouncement = false
                                         }
-                                    }
-                                },
-                            )
+                                    },
+                                )
 
-                            activeTab == AdminTab.ANNOUNCEMENT -> AnnouncementScreen(
-                                currentAnnouncement = announcement,
-                                busy = busyAuthOrAnnouncement,
-                                backdrop = backdrop,
-                                darkTheme = darkTheme,
-                                onRefresh = { loadAnnouncement() },
-                                onPublish = { draft ->
-                                    scope.launch {
-                                        busyAuthOrAnnouncement = true
-                                        when (val res = client.publishAnnouncement(draft)) {
-                                            is ApiResult.Success -> {
-                                                announcement = res.data
-                                                snackbarMessage = if (res.data.isEmpty()) "公告已撤下" else "公告已发布"
+                                activeTab == AdminTab.MESSAGES -> MessagesScreen(
+                                    messages = messages,
+                                    loading = loadingMessages,
+                                    backdrop = ambientBackdrop,
+                                    darkTheme = darkTheme,
+                                    onRefresh = { loadMessages() },
+                                    onDelete = { msg ->
+                                        scope.launch {
+                                            when (val res = client.deleteMessage(msg.id)) {
+                                                is ApiResult.Success -> {
+                                                    messages = messages.filterNot { it.id == msg.id }
+                                                    snackbarMessage = "留言已删除"
+                                                }
+                                                ApiResult.Unauthorized -> handleUnauthorized()
+                                                is ApiResult.Error -> snackbarMessage = res.message
                                             }
-                                            ApiResult.Unauthorized -> handleUnauthorized()
-                                            is ApiResult.Error -> snackbarMessage = res.message
                                         }
-                                        busyAuthOrAnnouncement = false
-                                    }
-                                },
-                            )
+                                    },
+                                )
 
-                            else -> SettingsScreen(
-                                email = email,
-                                messageCount = messages.size,
-                                hasAnnouncement = announcement.isNotBlank(),
-                                themeMode = themeMode,
-                                backdrop = backdrop,
-                                darkTheme = darkTheme,
-                                onSelectTheme = { mode ->
-                                    themeMode = mode
-                                    prefs.themeMode = mode
-                                },
-                                onJumpTab = { target -> activeTab = target },
-                                onRefreshAll = {
-                                    loadMessages()
-                                    loadAnnouncement()
-                                    snackbarMessage = "正在同步站点数据..."
-                                },
-                                onLogout = {
-                                    prefs.clearSession()
-                                    token = null
-                                    messages = emptyList()
-                                    announcement = ""
-                                },
-                            )
+                                activeTab == AdminTab.ANNOUNCEMENT -> AnnouncementScreen(
+                                    currentAnnouncement = announcement,
+                                    busy = busyAuthOrAnnouncement,
+                                    backdrop = ambientBackdrop,
+                                    darkTheme = darkTheme,
+                                    onRefresh = { loadAnnouncement() },
+                                    onPublish = { draft ->
+                                        scope.launch {
+                                            busyAuthOrAnnouncement = true
+                                            when (val res = client.publishAnnouncement(draft)) {
+                                                is ApiResult.Success -> {
+                                                    announcement = res.data
+                                                    snackbarMessage = if (res.data.isEmpty()) "公告已撤下" else "公告已发布"
+                                                }
+                                                ApiResult.Unauthorized -> handleUnauthorized()
+                                                is ApiResult.Error -> snackbarMessage = res.message
+                                            }
+                                            busyAuthOrAnnouncement = false
+                                        }
+                                    },
+                                )
+
+                                else -> SettingsScreen(
+                                    email = email,
+                                    messageCount = messages.size,
+                                    hasAnnouncement = announcement.isNotBlank(),
+                                    themeMode = themeMode,
+                                    backdrop = ambientBackdrop,
+                                    darkTheme = darkTheme,
+                                    onSelectTheme = { mode ->
+                                        themeMode = mode
+                                        prefs.themeMode = mode
+                                    },
+                                    onJumpTab = { target -> activeTab = target },
+                                    onRefreshAll = {
+                                        loadMessages()
+                                        loadAnnouncement()
+                                        snackbarMessage = "正在同步站点数据..."
+                                    },
+                                    onLogout = {
+                                        prefs.clearSession()
+                                        token = null
+                                        messages = emptyList()
+                                        announcement = ""
+                                    },
+                                )
+                            }
                         }
                     }
                 }
@@ -295,7 +306,7 @@ fun KotiyaAdminApp() {
                                 .align(Alignment.CenterEnd)
                                 .padding(16.dp)
                                 .width(76.dp)
-                                .liquidGlass(backdrop, darkTheme, shape = RoundedCornerShape(28.dp), blurRadius = 10.dp, lensDepth = 24.dp)
+                                .liquidGlass(navBackdrop, darkTheme, shape = RoundedCornerShape(28.dp), blurRadius = 10.dp, lensDepth = 24.dp)
                                 .padding(vertical = 12.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -312,7 +323,7 @@ fun KotiyaAdminApp() {
                                 .padding(horizontal = 24.dp, vertical = 14.dp)
                                 .fillMaxWidth()
                                 .height(64.dp)
-                                .liquidGlass(backdrop, darkTheme, shape = CircleShape, blurRadius = 10.dp, lensDepth = 24.dp),
+                                .liquidGlass(navBackdrop, darkTheme, shape = CircleShape, blurRadius = 10.dp, lensDepth = 24.dp),
                             horizontalArrangement = Arrangement.SpaceEvenly,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
