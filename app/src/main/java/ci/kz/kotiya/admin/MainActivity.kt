@@ -5,26 +5,15 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Campaign
-import androidx.compose.material.icons.filled.ChatBubble
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
@@ -42,9 +31,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -57,11 +44,13 @@ import ci.kz.kotiya.admin.data.GuestMessage
 import ci.kz.kotiya.admin.data.SupabaseClient
 import ci.kz.kotiya.admin.data.ThemeMode
 import ci.kz.kotiya.admin.ui.components.KoiAmbientBackdrop
-import ci.kz.kotiya.admin.ui.components.liquidGlass
+import ci.kz.kotiya.admin.ui.components.LiquidBottomNavDock
+import ci.kz.kotiya.admin.ui.components.LiquidTabletNavRail
 import ci.kz.kotiya.admin.ui.screens.AnnouncementScreen
 import ci.kz.kotiya.admin.ui.screens.LoginScreen
 import ci.kz.kotiya.admin.ui.screens.MessagesScreen
 import ci.kz.kotiya.admin.ui.screens.SettingsScreen
+import ci.kz.kotiya.admin.ui.screens.WindowTier
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import kotlinx.coroutines.launch
@@ -69,7 +58,11 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        runCatching { enableEdgeToEdge() }
+        try {
+            enableEdgeToEdge()
+        } catch (_: Throwable) {
+            // Ignore on OEM ROMs where edge-to-edge throws
+        }
         setContent { KotiyaAdminApp() }
     }
 }
@@ -100,14 +93,14 @@ fun KotiyaAdminApp() {
 
     val colorScheme = if (darkTheme) {
         darkColorScheme(
-            primary = Color(0xFF56B0FF),
-            background = Color(0xFF0B1220),
+            primary = Color(0xFF5CB8FF),
+            background = Color(0xFF09111E),
             surface = Color(0xFF131D2E),
         )
     } else {
         lightColorScheme(
-            primary = Color(0xFF1769C6),
-            background = Color(0xFFEAF2F7),
+            primary = Color(0xFF1565C0),
+            background = Color(0xFFE8F1F8),
             surface = Color(0xFFF6FAFF),
         )
     }
@@ -142,27 +135,38 @@ fun KotiyaAdminApp() {
         }
     }
 
+    fun refreshAll() {
+        loadMessages()
+        loadAnnouncement()
+    }
+
     LaunchedEffect(token) {
         if (token != null) {
-            loadMessages()
-            loadAnnouncement()
+            refreshAll()
         }
     }
 
     MaterialTheme(colorScheme = colorScheme) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
             val baseBg = MaterialTheme.colorScheme.background
-            // ambientBackdrop records ONLY the background Canvas so foreground cards can safely refract it.
+            // ambientBackdrop records ONLY the background Canvas so foreground cards safely refract it.
             val ambientBackdrop = rememberLayerBackdrop {
                 drawRect(baseBg)
                 drawContent()
             }
-            // navBackdrop records background + foreground content so the sibling floating nav bar can safely refract both.
+            // navBackdrop records background + foreground content so the sibling floating dock/rail safely refracts both.
             val navBackdrop = rememberLayerBackdrop {
                 drawRect(baseBg)
                 drawContent()
             }
-            val wideScreen = LocalConfiguration.current.screenWidthDp >= 840
+
+            val widthDp = LocalConfiguration.current.screenWidthDp
+            val tier = when {
+                widthDp >= 840 -> WindowTier.EXPANDED
+                widthDp >= 600 -> WindowTier.MEDIUM
+                else -> WindowTier.COMPACT
+            }
+            val showRail = tier == WindowTier.EXPANDED && token != null
 
             Box(
                 modifier = Modifier
@@ -180,19 +184,25 @@ fun KotiyaAdminApp() {
                         modifier = Modifier
                             .fillMaxSize()
                             .statusBarsPadding()
-                            .padding(end = if (wideScreen && token != null) 104.dp else 0.dp),
+                            .padding(start = if (showRail) 106.dp else 0.dp),
                     ) {
                         Text(
                             text = "kotiya 管理",
-                            fontSize = 30.sp,
+                            fontSize = if (tier == WindowTier.EXPANDED) 32.sp else 28.sp,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(start = 20.dp, top = 16.dp),
+                            modifier = Modifier.padding(
+                                start = if (tier == WindowTier.EXPANDED) 24.dp else 20.dp,
+                                top = 16.dp,
+                            ),
                         )
                         Text(
                             text = "kotiya.kz.ci · 液态玻璃版 v${BuildConfig.VERSION_NAME}",
                             fontSize = 13.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(start = 20.dp, bottom = 14.dp),
+                            modifier = Modifier.padding(
+                                start = if (tier == WindowTier.EXPANDED) 24.dp else 20.dp,
+                                bottom = 14.dp,
+                            ),
                         )
 
                         Box(
@@ -225,10 +235,11 @@ fun KotiyaAdminApp() {
 
                                 activeTab == AdminTab.MESSAGES -> MessagesScreen(
                                     messages = messages,
+                                    announcement = announcement,
                                     loading = loadingMessages,
+                                    tier = tier,
                                     backdrop = ambientBackdrop,
                                     darkTheme = darkTheme,
-                                    onRefresh = { loadMessages() },
                                     onDelete = { msg ->
                                         scope.launch {
                                             when (val res = client.deleteMessage(msg.id)) {
@@ -241,11 +252,13 @@ fun KotiyaAdminApp() {
                                             }
                                         }
                                     },
+                                    onSnack = { snackbarMessage = it },
                                 )
 
                                 activeTab == AdminTab.ANNOUNCEMENT -> AnnouncementScreen(
                                     currentAnnouncement = announcement,
                                     busy = busyAuthOrAnnouncement,
+                                    tier = tier,
                                     backdrop = ambientBackdrop,
                                     darkTheme = darkTheme,
                                     onRefresh = { loadAnnouncement() },
@@ -270,6 +283,7 @@ fun KotiyaAdminApp() {
                                     messageCount = messages.size,
                                     hasAnnouncement = announcement.isNotBlank(),
                                     themeMode = themeMode,
+                                    tier = tier,
                                     backdrop = ambientBackdrop,
                                     darkTheme = darkTheme,
                                     onSelectTheme = { mode ->
@@ -278,8 +292,7 @@ fun KotiyaAdminApp() {
                                     },
                                     onJumpTab = { target -> activeTab = target },
                                     onRefreshAll = {
-                                        loadMessages()
-                                        loadAnnouncement()
+                                        refreshAll()
                                         snackbarMessage = "正在同步站点数据..."
                                     },
                                     onLogout = {
@@ -295,42 +308,40 @@ fun KotiyaAdminApp() {
                 }
 
                 if (token != null) {
-                    val navItems = listOf(
-                        Triple(AdminTab.MESSAGES, "留言", Icons.Filled.ChatBubble),
-                        Triple(AdminTab.ANNOUNCEMENT, "公告", Icons.Filled.Campaign),
-                        Triple(AdminTab.SETTINGS, "设置", Icons.Filled.Settings),
-                    )
-                    if (wideScreen) {
-                        Column(
+                    val isRefreshing = loadingMessages || busyAuthOrAnnouncement
+                    if (showRail) {
+                        LiquidTabletNavRail(
+                            activeTab = activeTab,
+                            loading = isRefreshing,
+                            backdrop = navBackdrop,
+                            darkTheme = darkTheme,
+                            onSelectTab = { activeTab = it },
+                            onRefresh = {
+                                refreshAll()
+                                snackbarMessage = "正在刷新站点数据..."
+                            },
                             modifier = Modifier
-                                .align(Alignment.CenterEnd)
-                                .padding(16.dp)
-                                .width(76.dp)
-                                .liquidGlass(navBackdrop, darkTheme, shape = RoundedCornerShape(28.dp), blurRadius = 10.dp, lensDepth = 24.dp)
-                                .padding(vertical = 12.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            navItems.forEach { (tab, label, icon) ->
-                                GlassNavItem(label, icon, activeTab == tab) { activeTab = tab }
-                            }
-                        }
+                                .align(Alignment.CenterStart)
+                                .padding(start = 16.dp),
+                        )
                     } else {
-                        Row(
+                        LiquidBottomNavDock(
+                            activeTab = activeTab,
+                            loading = isRefreshing,
+                            backdrop = navBackdrop,
+                            darkTheme = darkTheme,
+                            onSelectTab = { activeTab = it },
+                            onRefresh = {
+                                refreshAll()
+                                snackbarMessage = "正在刷新站点数据..."
+                            },
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
                                 .navigationBarsPadding()
-                                .padding(horizontal = 24.dp, vertical = 14.dp)
+                                .padding(horizontal = 20.dp, vertical = 14.dp)
                                 .fillMaxWidth()
-                                .height(64.dp)
-                                .liquidGlass(navBackdrop, darkTheme, shape = CircleShape, blurRadius = 10.dp, lensDepth = 24.dp),
-                            horizontalArrangement = Arrangement.SpaceEvenly,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            navItems.forEach { (tab, label, icon) ->
-                                GlassNavItem(label, icon, activeTab == tab) { activeTab = tab }
-                            }
-                        }
+                                .widthIn(max = 440.dp),
+                        )
                     }
                 }
 
@@ -339,7 +350,11 @@ fun KotiyaAdminApp() {
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .navigationBarsPadding()
-                            .padding(bottom = 92.dp, start = 20.dp, end = 20.dp),
+                            .padding(
+                                bottom = if (showRail) 24.dp else 94.dp,
+                                start = if (showRail) 120.dp else 20.dp,
+                                end = 20.dp,
+                            ),
                         action = {
                             TextButton(onClick = { snackbarMessage = null }) { Text("知道了") }
                         },
@@ -347,30 +362,5 @@ fun KotiyaAdminApp() {
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun GlassNavItem(
-    label: String,
-    icon: ImageVector,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    val tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-    Column(
-        modifier = Modifier
-            .clip(CircleShape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(imageVector = icon, contentDescription = label, tint = tint)
-        Text(
-            text = label,
-            fontSize = 11.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            color = tint,
-        )
     }
 }

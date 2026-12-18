@@ -49,4 +49,15 @@ class AdminDataParserTest {
         assertEquals(ThemeMode.DARK, ThemeMode.fromKey("dark"))
         assertEquals(ThemeMode.SYSTEM, ThemeMode.fromKey("unknown"))
     }
+
+    @Test
+    fun countTodayMessages_countsMatchingDatePrefix() {
+        val msgs = listOf(
+            GuestMessage(1, "A", "hello", "2026-12-18T08:00:00Z"),
+            GuestMessage(2, "B", "world", "2026-12-18T11:30:00Z"),
+            GuestMessage(3, "C", "old", "2026-12-17T23:59:59Z"),
+        )
+        assertEquals(2, AdminDataParser.countTodayMessages(msgs, "2026-12-18"))
+        assertEquals(0, AdminDataParser.countTodayMessages(msgs, ""))
+    }
 }

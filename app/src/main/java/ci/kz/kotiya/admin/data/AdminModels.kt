@@ -77,6 +77,11 @@ object AdminDataParser {
 
     fun sanitizeAnnouncement(input: String): String =
         input.trim().take(MAX_ANNOUNCEMENT_LENGTH)
+
+    fun countTodayMessages(messages: List<GuestMessage>, todayDatePrefix: String): Int {
+        if (todayDatePrefix.isBlank()) return 0
+        return messages.count { it.createdAt.startsWith(todayDatePrefix) }
+    }
 }
 
 internal fun formatIsoTime(raw: String): String {
