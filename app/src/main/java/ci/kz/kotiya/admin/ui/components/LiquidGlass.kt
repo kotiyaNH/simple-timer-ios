@@ -27,10 +27,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Campaign
-import androidx.compose.material.icons.filled.ChatBubble
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.Campaign
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -45,7 +45,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -65,8 +64,8 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Multi-layered Koi-pond ambient light field behind the liquid-glass layer.
- * Designed so large tablet screens and floating controls visibly refract rich luminous gradients.
+ * Calm, understated Koi-pond ambient tone behind the liquid-glass layer.
+ * Gentle slate-blue and warm amber drift without loud neon glows.
  */
 @Composable
 fun KoiAmbientBackdrop(
@@ -77,31 +76,27 @@ fun KoiAmbientBackdrop(
     val rot by rememberInfiniteTransition(label = "koi_ambient").animateFloat(
         initialValue = 0f,
         targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(durationMillis = 28_000, easing = LinearEasing)),
+        animationSpec = infiniteRepeatable(tween(durationMillis = 36_000, easing = LinearEasing)),
         label = "koi_rot",
     )
     Canvas(
         modifier = modifier
             .fillMaxSize()
-            .blur(68.dp)
+            .blur(80.dp)
             .layerBackdrop(backdrop),
     ) {
         val cx = size.width / 2f
         val cy = size.height / 2f
-        val radius = size.maxDimension * 0.30f
+        val radius = size.maxDimension * 0.34f
         val orbs = listOf(
-            Color(0xFF38A1FF) to 0f,
-            Color(0xFFFFA52B) to 90f,
-            Color(0xFF28D5C4) to 180f,
-            Color(0xFF7B5CFF) to 270f,
+            Color(0xFF4882D2) to 0f,
+            Color(0xFFA87D5A) to 180f,
         )
-        val orbAlpha = if (darkTheme) 0.40f else 0.32f
+        val orbAlpha = if (darkTheme) 0.16f else 0.14f
         orbs.forEachIndexed { index, (color, phase) ->
             val angle = Math.toRadians((rot + phase).toDouble())
-            val orbitX = size.width * if (index % 2 == 0) 0.28f else 0.20f
-            val orbitY = size.height * if (index % 2 == 0) 0.20f else 0.28f
-            val ox = cx + (orbitX * cos(angle)).toFloat()
-            val oy = cy + (orbitY * sin(angle)).toFloat()
+            val ox = cx + (size.width * 0.24f * cos(angle)).toFloat()
+            val oy = cy + (size.height * 0.22f * sin(angle)).toFloat()
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(color.copy(alpha = orbAlpha), Color.Transparent),
@@ -116,16 +111,16 @@ fun KoiAmbientBackdrop(
 }
 
 /**
- * Borderless liquid-glass surface using Kyant0 Backdrop:
- * translucent, refractive lens edge, subtle specular highlight, no white borders and no milky wash.
+ * Borderless, restrained liquid-glass surface using Kyant0 Backdrop:
+ * clean translucency, subtle specular lens refraction, no white borders and no flashy glow.
  */
 fun Modifier.liquidGlass(
     backdrop: Backdrop,
     darkTheme: Boolean,
-    shape: Shape = RoundedCornerShape(24.dp),
-    blurRadius: Dp = 12.dp,
-    lensDepth: Dp = 20.dp,
-    surfaceAlpha: Float = if (darkTheme) 0.16f else 0.24f,
+    shape: Shape = RoundedCornerShape(22.dp),
+    blurRadius: Dp = 14.dp,
+    lensDepth: Dp = 16.dp,
+    surfaceAlpha: Float = if (darkTheme) 0.22f else 0.56f,
     tintColor: Color? = null,
 ): Modifier = this.drawBackdrop(
     backdrop = backdrop,
@@ -139,13 +134,13 @@ fun Modifier.liquidGlass(
     shadow = { Shadow.Default },
     innerShadow = { InnerShadow.Default },
     onDrawSurface = {
-        val base = tintColor ?: if (darkTheme) Color(0xFF0E1624) else Color(0xFFF7FAFF)
+        val base = tintColor ?: if (darkTheme) Color(0xFF171B24) else Color(0xFFFFFFFF)
         drawRect(base.copy(alpha = surfaceAlpha))
     },
 )
 
 /**
- * Kyant0-style Surface / Tinted Liquid Glass Button (borderless pill with lens refraction).
+ * Restrained Surface / Tinted Liquid Glass Button (borderless pill).
  */
 @Composable
 fun LiquidGlassButton(
@@ -159,9 +154,9 @@ fun LiquidGlassButton(
     content: @Composable RowScope.() -> Unit,
 ) {
     val surfaceAlpha = when {
-        tint != null && enabled -> if (darkTheme) 0.42f else 0.56f
-        tint != null && !enabled -> 0.18f
-        else -> if (darkTheme) 0.18f else 0.28f
+        tint != null && enabled -> if (darkTheme) 0.30f else 0.22f
+        tint != null && !enabled -> 0.12f
+        else -> if (darkTheme) 0.22f else 0.52f
     }
     Row(
         modifier = modifier
@@ -169,8 +164,8 @@ fun LiquidGlassButton(
                 backdrop = backdrop,
                 darkTheme = darkTheme,
                 shape = shape,
-                blurRadius = 10.dp,
-                lensDepth = 18.dp,
+                blurRadius = 12.dp,
+                lensDepth = 14.dp,
                 surfaceAlpha = surfaceAlpha,
                 tintColor = tint,
             )
@@ -183,54 +178,15 @@ fun LiquidGlassButton(
     )
 }
 
-/**
- * Compact circular Liquid Glass Icon Button (inspired by iOS 26 detached glass action buttons).
- */
-@Composable
-fun LiquidCircleIconButton(
-    icon: ImageVector,
-    contentDescription: String,
-    backdrop: Backdrop,
-    darkTheme: Boolean,
-    loading: Boolean = false,
-    tint: Color? = null,
-    iconTint: Color = MaterialTheme.colorScheme.onBackground,
-    size: Dp = 56.dp,
-    onClick: () -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .size(size)
-            .liquidGlass(
-                backdrop = backdrop,
-                darkTheme = darkTheme,
-                shape = CircleShape,
-                blurRadius = 10.dp,
-                lensDepth = 22.dp,
-                surfaceAlpha = if (tint != null) 0.34f else if (darkTheme) 0.18f else 0.28f,
-                tintColor = tint,
-            )
-            .clip(CircleShape)
-            .clickable(enabled = !loading, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (loading) {
-            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = iconTint)
-        } else {
-            Icon(imageVector = icon, contentDescription = contentDescription, tint = iconTint)
-        }
-    }
-}
-
 private val navEntries = listOf(
-    Triple(AdminTab.MESSAGES, "留言", Icons.Filled.ChatBubble),
-    Triple(AdminTab.ANNOUNCEMENT, "公告", Icons.Filled.Campaign),
-    Triple(AdminTab.SETTINGS, "设置", Icons.Filled.Settings),
+    Triple(AdminTab.MESSAGES, "留言", Icons.Outlined.ChatBubbleOutline),
+    Triple(AdminTab.ANNOUNCEMENT, "公告", Icons.Outlined.Campaign),
+    Triple(AdminTab.SETTINGS, "设置", Icons.Outlined.Settings),
 )
 
 /**
- * Floating horizontal Liquid Glass bottom dock (Phone & Portrait Tablet) with sliding glass bubble
- * indicator + detached circular refresh action button (iOS 26 / Kyant0 style).
+ * Unified minimal iPhone-style horizontal Liquid Glass Dock for Phones & Portrait Tablets.
+ * Contains 3 tabs with a smooth sliding glass pill + a subtle divider + integrated refresh icon.
  */
 @Composable
 fun LiquidBottomNavDock(
@@ -243,36 +199,38 @@ fun LiquidBottomNavDock(
     modifier: Modifier = Modifier,
 ) {
     val selectedIndex = navEntries.indexOfFirst { it.first == activeTab }.coerceAtLeast(0)
+    val bubbleTint = if (darkTheme) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)
+    } else {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)
+    }
+    val dividerColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.14f)
+
     Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier
+            .height(62.dp)
+            .liquidGlass(
+                backdrop = backdrop,
+                darkTheme = darkTheme,
+                shape = CircleShape,
+                blurRadius = 16.dp,
+                lensDepth = 20.dp,
+                surfaceAlpha = if (darkTheme) 0.42f else 0.68f,
+            )
+            .padding(horizontal = 6.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BoxWithConstraints(
             modifier = Modifier
                 .weight(1f)
-                .height(62.dp)
-                .liquidGlass(
-                    backdrop = backdrop,
-                    darkTheme = darkTheme,
-                    shape = CircleShape,
-                    blurRadius = 12.dp,
-                    lensDepth = 24.dp,
-                    surfaceAlpha = if (darkTheme) 0.20f else 0.30f,
-                )
-                .padding(5.dp),
+                .fillMaxHeight(),
         ) {
             val tabWidth = maxWidth / navEntries.size
             val indicatorOffset by animateDpAsState(
                 targetValue = tabWidth * selectedIndex,
-                animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
-                label = "bottom_pill_offset",
+                animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing),
+                label = "bottom_dock_offset",
             )
-            val bubbleTint = if (darkTheme) {
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
-            } else {
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-            }
 
             Box(
                 modifier = Modifier
@@ -296,10 +254,10 @@ fun LiquidBottomNavDock(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        Icon(imageVector = icon, contentDescription = label, tint = tint, modifier = Modifier.size(21.dp))
+                        Icon(imageVector = icon, contentDescription = label, tint = tint, modifier = Modifier.size(20.dp))
                         Text(
                             text = label,
-                            fontSize = 11.sp,
+                            fontSize = 10.sp,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                             color = tint,
                         )
@@ -308,23 +266,44 @@ fun LiquidBottomNavDock(
             }
         }
 
-        LiquidCircleIconButton(
-            icon = Icons.Filled.Refresh,
-            contentDescription = "刷新数据",
-            backdrop = backdrop,
-            darkTheme = darkTheme,
-            loading = loading,
-            size = 62.dp,
-            onClick = onRefresh,
+        Box(
+            modifier = Modifier
+                .padding(horizontal = 4.dp)
+                .width(1.dp)
+                .height(24.dp)
+                .background(dividerColor),
         )
+
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .clickable(enabled = !loading, onClick = onRefresh),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (loading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Outlined.Refresh,
+                    contentDescription = "刷新数据",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
     }
 }
 
 /**
- * Floating vertical Liquid Glass navigation rail for Wide Tablets (>= 840dp).
+ * Unified minimal iPhone-style vertical Liquid Glass Dock placed on the RIGHT edge for Wide Tablets (>= 840dp).
  */
 @Composable
-fun LiquidTabletNavRail(
+fun LiquidTabletRightDock(
     activeTab: AdminTab,
     loading: Boolean,
     backdrop: Backdrop,
@@ -334,43 +313,41 @@ fun LiquidTabletNavRail(
     modifier: Modifier = Modifier,
 ) {
     val selectedIndex = navEntries.indexOfFirst { it.first == activeTab }.coerceAtLeast(0)
-    val itemHeight = 68.dp
+    val itemHeight = 56.dp
+    val bubbleTint = if (darkTheme) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)
+    } else {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.13f)
+    }
+    val dividerColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.14f)
 
     Column(
-        modifier = modifier,
+        modifier = modifier
+            .width(68.dp)
+            .liquidGlass(
+                backdrop = backdrop,
+                darkTheme = darkTheme,
+                shape = RoundedCornerShape(34.dp),
+                blurRadius = 16.dp,
+                lensDepth = 20.dp,
+                surfaceAlpha = if (darkTheme) 0.42f else 0.68f,
+            )
+            .padding(horizontal = 7.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .width(78.dp)
-                .liquidGlass(
-                    backdrop = backdrop,
-                    darkTheme = darkTheme,
-                    shape = RoundedCornerShape(32.dp),
-                    blurRadius = 12.dp,
-                    lensDepth = 24.dp,
-                    surfaceAlpha = if (darkTheme) 0.20f else 0.30f,
-                )
-                .padding(6.dp),
-        ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
             val indicatorY by animateDpAsState(
                 targetValue = itemHeight * selectedIndex,
-                animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
-                label = "rail_pill_offset",
+                animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing),
+                label = "right_dock_offset",
             )
-            val bubbleTint = if (darkTheme) {
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
-            } else {
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-            }
 
             Box(
                 modifier = Modifier
                     .offset(y = indicatorY)
                     .fillMaxWidth()
                     .height(itemHeight)
-                    .clip(RoundedCornerShape(24.dp))
+                    .clip(RoundedCornerShape(22.dp))
                     .background(bubbleTint),
             )
 
@@ -382,32 +359,53 @@ fun LiquidTabletNavRail(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(itemHeight)
-                            .clip(RoundedCornerShape(24.dp))
+                            .clip(RoundedCornerShape(22.dp))
                             .clickable { onSelectTab(tab) },
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        Icon(imageVector = icon, contentDescription = label, tint = tint, modifier = Modifier.size(23.dp))
+                        Icon(imageVector = icon, contentDescription = label, tint = tint, modifier = Modifier.size(21.dp))
                         Text(
                             text = label,
-                            fontSize = 11.sp,
+                            fontSize = 10.sp,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                             color = tint,
-                            modifier = Modifier.padding(top = 3.dp),
+                            modifier = Modifier.padding(top = 2.dp),
                         )
                     }
                 }
             }
         }
 
-        LiquidCircleIconButton(
-            icon = Icons.Filled.Refresh,
-            contentDescription = "同步全部数据",
-            backdrop = backdrop,
-            darkTheme = darkTheme,
-            loading = loading,
-            size = 58.dp,
-            onClick = onRefresh,
+        Box(
+            modifier = Modifier
+                .padding(vertical = 8.dp)
+                .width(28.dp)
+                .height(1.dp)
+                .background(dividerColor),
         )
+
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .clickable(enabled = !loading, onClick = onRefresh),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (loading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Outlined.Refresh,
+                    contentDescription = "同步全部数据",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
     }
 }

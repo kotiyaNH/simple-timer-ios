@@ -706,12 +706,12 @@ fun AnnouncementScreen(
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
                         .weight(1f)
-                        .height(50.dp),
+                        .height(48.dp),
                 ) {
                     if (busy) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = Color.White)
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
                     } else {
-                        Text("发布公告", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text("发布公告", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
                     }
                 }
 
@@ -724,9 +724,9 @@ fun AnnouncementScreen(
                     backdrop = backdrop,
                     darkTheme = darkTheme,
                     tint = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.height(50.dp),
+                    modifier = Modifier.height(48.dp),
                 ) {
-                    Text("撤下", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text("撤下", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -947,9 +947,9 @@ fun SettingsScreen(
                 tint = MaterialTheme.colorScheme.error,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp),
+                    .height(48.dp),
             ) {
-                Text("退出登录", color = Color.White, fontWeight = FontWeight.SemiBold)
+                Text("退出登录", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
             }
         }
     }

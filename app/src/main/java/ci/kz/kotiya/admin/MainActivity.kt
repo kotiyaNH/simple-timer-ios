@@ -45,7 +45,7 @@ import ci.kz.kotiya.admin.data.SupabaseClient
 import ci.kz.kotiya.admin.data.ThemeMode
 import ci.kz.kotiya.admin.ui.components.KoiAmbientBackdrop
 import ci.kz.kotiya.admin.ui.components.LiquidBottomNavDock
-import ci.kz.kotiya.admin.ui.components.LiquidTabletNavRail
+import ci.kz.kotiya.admin.ui.components.LiquidTabletRightDock
 import ci.kz.kotiya.admin.ui.screens.AnnouncementScreen
 import ci.kz.kotiya.admin.ui.screens.LoginScreen
 import ci.kz.kotiya.admin.ui.screens.MessagesScreen
@@ -93,15 +93,15 @@ fun KotiyaAdminApp() {
 
     val colorScheme = if (darkTheme) {
         darkColorScheme(
-            primary = Color(0xFF5CB8FF),
-            background = Color(0xFF09111E),
-            surface = Color(0xFF131D2E),
+            primary = Color(0xFF60A5FA),
+            background = Color(0xFF0F1218),
+            surface = Color(0xFF171B24),
         )
     } else {
         lightColorScheme(
-            primary = Color(0xFF1565C0),
-            background = Color(0xFFE8F1F8),
-            surface = Color(0xFFF6FAFF),
+            primary = Color(0xFF2563EB),
+            background = Color(0xFFEEF2F7),
+            surface = Color(0xFFFFFFFF),
         )
     }
 
@@ -184,20 +184,20 @@ fun KotiyaAdminApp() {
                         modifier = Modifier
                             .fillMaxSize()
                             .statusBarsPadding()
-                            .padding(start = if (showRail) 106.dp else 0.dp),
+                            .padding(end = if (showRail) 96.dp else 0.dp),
                     ) {
                         Text(
                             text = "kotiya 管理",
-                            fontSize = if (tier == WindowTier.EXPANDED) 32.sp else 28.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontSize = if (tier == WindowTier.EXPANDED) 30.sp else 26.sp,
+                            fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(
                                 start = if (tier == WindowTier.EXPANDED) 24.dp else 20.dp,
                                 top = 16.dp,
                             ),
                         )
                         Text(
-                            text = "kotiya.kz.ci · 液态玻璃版 v${BuildConfig.VERSION_NAME}",
-                            fontSize = 13.sp,
+                            text = "kotiya.kz.ci · 极简液态玻璃 v${BuildConfig.VERSION_NAME}",
+                            fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(
                                 start = if (tier == WindowTier.EXPANDED) 24.dp else 20.dp,
@@ -310,7 +310,7 @@ fun KotiyaAdminApp() {
                 if (token != null) {
                     val isRefreshing = loadingMessages || busyAuthOrAnnouncement
                     if (showRail) {
-                        LiquidTabletNavRail(
+                        LiquidTabletRightDock(
                             activeTab = activeTab,
                             loading = isRefreshing,
                             backdrop = navBackdrop,
@@ -321,8 +321,8 @@ fun KotiyaAdminApp() {
                                 snackbarMessage = "正在刷新站点数据..."
                             },
                             modifier = Modifier
-                                .align(Alignment.CenterStart)
-                                .padding(start = 16.dp),
+                                .align(Alignment.CenterEnd)
+                                .padding(end = 16.dp),
                         )
                     } else {
                         LiquidBottomNavDock(
@@ -340,7 +340,7 @@ fun KotiyaAdminApp() {
                                 .navigationBarsPadding()
                                 .padding(horizontal = 20.dp, vertical = 14.dp)
                                 .fillMaxWidth()
-                                .widthIn(max = 440.dp),
+                                .widthIn(max = 380.dp),
                         )
                     }
                 }
@@ -352,8 +352,8 @@ fun KotiyaAdminApp() {
                             .navigationBarsPadding()
                             .padding(
                                 bottom = if (showRail) 24.dp else 94.dp,
-                                start = if (showRail) 120.dp else 20.dp,
-                                end = 20.dp,
+                                start = 20.dp,
+                                end = if (showRail) 112.dp else 20.dp,
                             ),
                         action = {
                             TextButton(onClick = { snackbarMessage = null }) { Text("知道了") }
